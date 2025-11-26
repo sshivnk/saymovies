@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Movie Preview Chatbot</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #020617;
+      color: #f9fafb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .chat-container {
+      width: 100%;
+      max-width: 640px;
+      background: #020617;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      height: 80vh;
+      border: 1px solid #1f2937;
+    }
+    .chat-header {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-header span {
+      font-size: 1.5rem;
+    }
+    .chat-subtitle {
+      font-size: 0.875rem;
+      color: #9ca3af;
+      margin-bottom: 12px;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 8px;
+      background: #020617;
+      border: 1px solid #1f2933;
+      margin-bottom: 12px;
+    }
+    .message {
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      max-width: 90%;
+      white-space: pre-wrap;
+      line-height: 1.4;
+      font-size: 0.9rem;
+    }
+    .message.user {
+      background: #1d4ed8;
+      margin-left: auto;
+    }
+    .message.bot {
+      background: #111827;
+      border: 1px solid #1f2937;
+      margin-right: auto;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #f9fafb;
+      outline: none;
+      font-size: 0.9rem;
+    }
+    .input-row input::placeholder {
+      color: #6b7280;
+    }
+    .input-row button {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: #22c55e;
+      color: #022c22;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .input-row button:disabled {
+      background: #4b5563;
+      cursor: not-allowed;
+    }
+    .helper {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <span>🎬</span> Movie Preview Bot
+    </div>
+    <div class="chat-subtitle">
+      Type any movie name (real or imaginary), and I’ll give you a short preview and brief story.
+    </div>
+
+    <div id="messages" class="messages"></div>
+
+    <form id="chat-form">
+      <div class="input-row">
+        <input
+          id="message-input"
+          type="text"
+          placeholder="Enter a movie name, e.g. Inception"
+          autocomplete="off"
+        />
+        <button type="submit" id="send-btn">Send</button>
+      </div>
+      <div class="helper">Tip: Try made-up titles like “The Last Star Voyager”.</div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('message-input');
+    const messagesDiv = document.getElementById('messages');
+    const sendBtn = document.getElementById('send-btn');
+
+    function addMessage(text, who) {
+      const el = document.createElement('div');
+      el.className = 'message ' + who;
+      el.textContent = text;
+      messagesDiv.appendChild(el);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      // Show user message
+      addMessage(text, 'user');
+      input.value = '';
+      input.focus();
+
+      // Show temporary bot typing message
+      const typingEl = document.createElement('div');
+      typingEl.className = 'message bot';
+      typingEl.textContent = 'Thinking...';
+      messagesDiv.appendChild(typingEl);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      // Disable button while loading
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+        messagesDiv.removeChild(typingEl);
+
+        if (!res.ok) {
+          addMessage(data.reply || 'Something went wrong.', 'bot');
+        } else {
+          addMessage(data.reply, 'bot');
+        }
+      } catch (err) {
+        messagesDiv.removeChild(typingEl);
+        addMessage('Error contacting server.', 'bot');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
